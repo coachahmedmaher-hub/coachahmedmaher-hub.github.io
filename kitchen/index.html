@@ -319,13 +319,13 @@ function buildItem(it){
    box(g,w-.004,.06,it.d-.04,0,.03,-.02,mPlinth);
    box(g,w-.004,h-.1,it.d-.02,0,.06+(h-.1)/2,-.01,mf);
    box(g,w,.02,it.d,0,h-.03,0,mGlassDark);
-   const bp=[[-.14,-.12,.05],[.14,-.12,.04],[-.14,.12,.04],[.14,.12,.035]];
+   const nb=it.burners||5;const bp=nb>=5?[[-.17,-.14,.035],[.17,-.14,.035],[-.17,.14,.035],[.17,.14,.03],[0,0,.055]]:[[-.14,-.12,.05],[.14,-.12,.04],[-.14,.12,.04],[.14,.12,.035]];
    for(const [bx,bz,r] of bp){const k=new THREE.Mesh(new THREE.CylinderGeometry(r+.02,r+.02,.012,24),mHandle);k.position.set(bx*w/.6,h-.012,bz);g.add(k);
     const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.02,24),mPlinth);c.position.set(bx*w/.6,h-.002,bz);g.add(c);}
    box(g,w-.04,.012,.012,0,h+.01,-.12,mHandle);box(g,w-.04,.012,.012,0,h+.01,.12,mHandle);
    box(g,.012,.012,it.d-.1,-w/4+.01,h+.01,0,mHandle);box(g,.012,.012,it.d-.1,w/4-.01,h+.01,0,mHandle);box(g,.012,.012,it.d-.1,0,h+.01,0,mHandle);
    box(g,w-.02,.08,.01,0,h-.09,it.d/2-.015,mGlassDark);
-   for(let i=0;i<5;i++){const kn=new THREE.Mesh(new THREE.CylinderGeometry(.017,.017,.025,16),mChrome);kn.rotation.x=Math.PI/2;kn.position.set(-w/2+.08+i*(w-.16)/4,h-.09,it.d/2);g.add(kn)}
+   const nk=nb+1;for(let i=0;i<nk;i++){const kn=new THREE.Mesh(new THREE.CylinderGeometry(.017,.017,.025,16),mChrome);kn.rotation.x=Math.PI/2;kn.position.set(-w/2+.07+i*(w-.14)/(nk-1),h-.09,it.d/2);g.add(kn)}
    box(g,w-.06,h-.42,it.d-.1,0,.13+(h-.42)/2,-.04,mGlassDark);
    dropDoor(g,it,x0,x1,.1,h-.15,mf,'oven');break}
   case 'hood':{const ch=Math.max(.2,h-.12);
@@ -449,6 +449,7 @@ function openEdit(){
  <div class="row"><label>لون الجسم</label>${swatches('body')}</div>`;
  if(['base','wall','glass','tall','oven','fridge','window','island'].includes(t))h+=stepper('doors',0,6,t==='window'?'عدد الضلف':'عدد الأبواب');
  if(['base','oven'].includes(t))h+=stepper('drawers',0,6,'عدد الأدراج');
+ if(t==='cooker'){it.burners=it.burners||5;h+=`<div class="row"><label>عدد العيون</label><div class="tg"><button data-bn="4" class="${it.burners===4?'on':''}">4 عيون</button><button data-bn="5" class="${it.burners===5?'on':''}">5 عيون</button></div></div>`}
  if(['base','wall','shelf','tall'].includes(t))h+=stepper('shelves',0,8,'عدد الرفوف');
  if(['base','dw','counter'].includes(t))h+=`<div class="row"><label>إضافات</label><div class="tg">${t!=='counter'?`<button data-tg="top" class="${it.top?'on':''}">رخامة</button>`:''}${t!=='dw'?`<button data-tg="sink" class="${it.sink?'on':''}">حوض</button>`:''}</div></div>`;
  if(['base','wall','tall','oven'].includes(t)&&it.doors===1)h+=`<div class="row"><label>المفصلة</label><div class="tg"><button data-hg="L" class="${it.hinge==='L'?'on':''}">شمال</button><button data-hg="R" class="${it.hinge==='R'?'on':''}">يمين</button></div></div>`;
@@ -465,6 +466,7 @@ $('#edit').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.dataset.fin){snap();sel[b.dataset.fin]=b.dataset.v;commit();return}
  if(b.dataset.st){snap();const k=b.dataset.st;sel[k]=Math.max(0,Math.min(8,(sel[k]||0)+ +b.dataset.d));commit();return}
  if(b.dataset.tg){snap();sel[b.dataset.tg]=!sel[b.dataset.tg];commit();return}
+ if(b.dataset.bn){snap();sel.burners=+b.dataset.bn;commit();return}
  if(b.dataset.hg){snap();sel.hinge=b.dataset.hg;commit();return}
  const a=b.dataset.act;if(!a)return;snap();
  if(a==='rotL'){sel.rot=((sel.rot||0)+90)%360;commit()}
