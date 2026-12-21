@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>مطبخي 3D</title>
+<meta name="claude:search" content="An interactive 3D kitchen designer: a U-shaped kitchen with pink and grey cabinets, walnut shelves, black countertop, sink, built-in fridge and oven. Rotate 360 degrees, tap doors and drawers to open them, and add, edit, move or delete units. Arabic interface, works on phones.">
+<style>
+:root{--bg:#f4f1ec;--ink:#1f2328;--mut:#6b7078;--acc:#b8774f;--card:#fff;--line:#e5e0d8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9e6e1;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;color:var(--ink)}
+#c{position:fixed;inset:0;touch-action:none;display:block}
+.top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px 12px;pointer-events:none}
+.top .ttl{pointer-events:auto;background:rgba(255,255,255,.92);border-radius:14px;padding:8px 14px;font-weight:800;font-size:16px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.top .ttl small{display:block;font-weight:500;font-size:11px;color:var(--mut)}
+.top .sp{flex:1}
+.ib{pointer-events:auto;border:0;background:rgba(255,255,255,.92);border-radius:12px;min-width:42px;height:42px;font-size:18px;box-shadow:0 2px 10px rgba(0,0,0,.08);cursor:pointer;color:var(--ink)}
+.ib:active{transform:scale(.95)}
+.bar{position:fixed;bottom:0;left:0;right:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;pointer-events:none}
+.bar button{pointer-events:auto;border:0;background:rgba(255,255,255,.95);border-radius:14px;padding:8px 10px;min-width:62px;font:inherit;font-size:11px;font-weight:600;color:var(--ink);box-shadow:0 2px 12px rgba(0,0,0,.1);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.bar button b{font-size:19px;line-height:1.1}
+.bar button.on{background:var(--ink);color:#fff}
+.mode{position:fixed;top:66px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:20px;padding:6px 14px;font-size:12px;opacity:.9;pointer-events:none;white-space:nowrap}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -6px 30px rgba(0,0,0,.18);max-height:62vh;overflow:auto;transform:translateY(105%);transition:transform .25s ease;z-index:10;padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet.open{transform:none}
+@media(min-width:800px){.sheet{left:auto;right:16px;bottom:16px;width:380px;border-radius:18px;max-height:calc(100vh - 32px)}}
+.sh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sh h3{margin:0;font-size:17px;flex:1}
+.sh .dim{font-size:12px;color:var(--mut);font-weight:500;display:block}
+.x{border:0;background:#f0ede8;border-radius:10px;width:34px;height:34px;font-size:16px;cursor:pointer}
+.row{display:flex;align-items:center;gap:8px;margin:9px 0}
+.row>label{width:92px;font-size:13px;color:var(--mut);flex:none}
+.row input[type=number],.row input[type=text]{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px;background:#faf8f5}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.g3 .f{display:flex;flex-direction:column;gap:3px}
+.g3 .f span{font-size:11px;color:var(--mut)}
+.g3 input{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:15px;background:#faf8f5;text-align:center}
+.sw{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.sw button{width:32px;height:32px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;background-size:cover}
+.sw button.on{box-shadow:0 0 0 2px var(--ink)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#faf8f5;font-size:18px;cursor:pointer}
+.step span{min-width:24px;text-align:center;font-weight:700}
+.tg{display:flex;gap:6px;flex-wrap:wrap}
+.tg button{border:1px solid var(--line);background:#faf8f5;border-radius:10px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer}
+.tg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.acts button{border:0;border-radius:12px;padding:10px 4px;font:inherit;font-size:12px;font-weight:600;background:#f0ede8;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.acts button b{font-size:18px}
+.acts .del{background:#fde8e6;color:#b42318}
+.cat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cat button{border:1px solid var(--line);background:#faf8f5;border-radius:14px;padding:12px 4px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cat button b{font-size:24px}
+.menu button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:#f6f3ef;border-radius:12px;padding:12px;font:inherit;font-size:14px;margin:6px 0;cursor:pointer;text-align:right}
+.hr{height:1px;background:var(--line);margin:12px 0}
+.toast{position:fixed;top:108px;left:50%;transform:translate(-50%,-20px);background:#1f2328;color:#fff;padding:9px 16px;border-radius:12px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#ece8e2;z-index:30;font-weight:700;color:var(--mut)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load">جاري تحميل المطبخ…</div>
+
+<div class="top">
+  <div class="ttl">مطبخي 3D<small id="sub">اسحب للف · اقرص للتقريب</small></div>
+  <div class="sp"></div>
+  <button class="ib" id="bUndo" title="تراجع">↶</button>
+  <button class="ib" id="bMenu" title="القائمة">☰</button>
+</div>
+<div class="mode" id="modeLbl">👆 دوس على أي باب أو درج يفتح</div>
+
+<div class="bar">
+  <button id="bMode"><b>✏️</b>تعديل</button>
+  <button id="bAdd"><b>➕</b>إضافة</button>
+  <button id="bOpenAll"><b>🚪</b>افتح الكل</button>
+  <button id="bView"><b>🎥</b>زاوية</button>
+  <button id="bSpin"><b>🔄</b>لف 360</button>
+</div>
+
+<div class="sheet" id="edit"></div>
+<div class="sheet" id="add">
+  <div class="sh"><h3>➕ إضافة وحدة</h3><button class="x" data-close>✕</button></div>
+  <div class="cat" id="catList"></div>
+</div>
+<div class="sheet" id="menu">
+  <div class="sh"><h3>☰ القائمة</h3><button class="x" data-close>✕</button></div>
+  <div class="menu">
+    <div class="row"><label>مقاس الأوضة (سم)</label></div>
+    <div class="g3">
+      <div class="f"><span>العرض</span><input type="number" id="rW"></div>
+      <div class="f"><span>العمق</span><input type="number" id="rD"></div>
+      <div class="f"><span>الارتفاع</span><input type="number" id="rH"></div>
+    </div>
+    <div class="hr"></div>
+    <button id="mExport">📤 تحميل نسخة من التصميم (ملف)</button>
+    <button id="mImport">📥 فتح تصميم من ملف</button>
+    <button id="mShot">📸 صورة للمطبخ</button>
+    <button id="mWalls">🧱 إظهار/إخفاء الحيطان</button>
+    <button id="mReset">♻️ رجوع للتصميم الأصلي</button>
+  </div>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const $=s=>document.querySelector(s);
+const KEY='kitchen3d_v1';
+const R=Math.PI/180;
+
+/* ---------- textures ---------- */
+function cnv(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const texWalnut=cnv(512,512,(g,w,h)=>{g.fillStyle='#6a4330';g.fillRect(0,0,w,h);for(let i=0;i<180;i++){g.strokeStyle=`rgba(${rnd(40,70)|0},${rnd(22,40)|0},${rnd(12,25)|0},${rnd(.1,.4)})`;g.lineWidth=rnd(1,4);g.beginPath();let y=rnd(0,h);g.moveTo(0,y);for(let x=0;x<=w;x+=32){y+=rnd(-3,3);g.lineTo(x,y)}g.stroke()}for(let i=0;i<60;i++){g.strokeStyle=`rgba(150,100,70,${rnd(.05,.15)})`;g.lineWidth=rnd(2,6);g.beginPath();let y=rnd(0,h);g.moveTo(0,y);for(let x=0;x<=w;x+=40){y+=rnd(-2,2);g.lineTo(x,y)}g.stroke()}});
+const texOak=cnv(512,512,(g,w,h)=>{g.fillStyle='#c79a6b';g.fillRect(0,0,w,h);for(let i=0;i<160;i++){g.strokeStyle=`rgba(120,80,45,${rnd(.08,.3)})`;g.lineWidth=rnd(1,3);g.beginPath();let y=rnd(0,h);g.moveTo(0,y);for(let x=0;x<=w;x+=32){y+=rnd(-3,3);g.lineTo(x,y)}g.stroke()}});
+const texMarble=cnv(1024,1024,(g,w,h)=>{g.fillStyle='#e6e8ea';g.fillRect(0,0,w,h);g.filter='blur(1.5px)';for(let i=0;i<110;i++){g.strokeStyle=`rgba(${rnd(60,110)|0},${rnd(65,115)|0},${rnd(75,125)|0},${rnd(.15,.5)})`;g.lineWidth=rnd(.5,5);g.beginPath();let x=rnd(0,w),y=rnd(0,h);g.moveTo(x,y);const a=rnd(0,6.28);for(let k=0;k<40;k++){x+=Math.cos(a)*18+rnd(-14,14);y+=Math.sin(a)*18+rnd(-14,14);g.lineTo(x,y)}g.stroke()}g.filter='blur(14px)';for(let i=0;i<25;i++){g.fillStyle=`rgba(150,155,165,${rnd(.04,.1)})`;g.beginPath();g.arc(rnd(0,w),rnd(0,h),rnd(30,120),0,7);g.fill()}g.filter='none';});
+const texBrick=cnv(512,512,(g,w,h)=>{g.fillStyle='#a9a9a9';g.fillRect(0,0,w,h);const bh=32,bw=128;for(let r=0;r<h/bh;r++){const off=r%2?bw/2:0;for(let x=-bw;x<w+bw;x+=bw){const s=rnd(238,250)|0;g.fillStyle=`rgb(${s},${s},${s-2})`;g.fillRect(x+off+2,r*bh+2,bw-4,bh-4)}}});
+const texGarden=cnv(256,384,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#cfe6f5');gr.addColorStop(.45,'#e8f2e0');gr.addColorStop(1,'#7fa35b');g.fillStyle=gr;g.fillRect(0,0,w,h);for(let i=0;i<140;i++){g.fillStyle=`rgba(${rnd(40,110)|0},${rnd(100,160)|0},${rnd(30,70)|0},${rnd(.4,.8)})`;g.beginPath();g.arc(rnd(0,w),rnd(h*.15,h*.75),rnd(6,26),0,7);g.fill()}g.fillStyle='rgba(110,150,70,.9)';g.fillRect(0,h*.78,w,h*.22)});
+texGarden.wrapS=texGarden.wrapT=THREE.ClampToEdgeWrapping;
+
+const FIN={
+ pink:{n:'وردي',c:'#dcb09c',r:.55},
+ grey:{n:'رمادي',c:'#a59d9e',r:.5},
+ walnut:{n:'جوز',tex:texWalnut,r:.55,sw:'#6a4330'},
+ oak:{n:'بلوط',tex:texOak,r:.55,sw:'#c79a6b'},
+ white:{n:'أبيض',c:'#f2f0eb',r:.4},
+ black:{n:'أسود',c:'#1c1c1e',r:.3},
+ steel:{n:'استانلس',c:'#c5c9ce',r:.28,m:.85},
+ olive:{n:'زيتي',c:'#7b8a71',r:.5},
+ navy:{n:'كحلي',c:'#2f3d56',r:.45},
+ beige:{n:'بيج',c:'#d9c7ab',r:.5},
+};
+const matCache={};
+function M(name){if(matCache[name])return matCache[name];const f=FIN[name]||FIN.grey;const m=new THREE.MeshStandardMaterial({color:f.tex?'#ffffff':f.c,map:f.tex||null,roughness:f.r??.5,metalness:f.m||0});return matCache[name]=m;}
+const mInner=new THREE.MeshStandardMaterial({color:'#efece6',roughness:.7});
+const mHandle=new THREE.MeshStandardMaterial({color:'#18181a',roughness:.35,metalness:.5});
+const mChrome=new THREE.MeshStandardMaterial({color:'#e6e8eb',roughness:.12,metalness:1});
+const mCounter=new THREE.MeshStandardMaterial({color:'#0d0d0f',roughness:.12,metalness:.1});
+const mPlinth=new THREE.MeshStandardMaterial({color:'#2a2a2c',roughness:.7});
+const mGlassDark=new THREE.MeshStandardMaterial({color:'#151719',roughness:.05,metalness:.3});
+const mGlass=new THREE.MeshStandardMaterial({color:'#8a6a4f',roughness:.05,metalness:.1,transparent:true,opacity:.45});
+const mGarden=new THREE.MeshStandardMaterial({map:texGarden,roughness:.08,emissive:'#ffffff',emissiveMap:texGarden,emissiveIntensity:.55});
+const mAlu=new THREE.MeshStandardMaterial({color:'#d6d9dd',roughness:.35,metalness:.6});
+const mSinkRim=new THREE.MeshStandardMaterial({color:'#d8c4b2',roughness:.4});
+const mSinkIn=new THREE.MeshStandardMaterial({color:'#2a3440',roughness:.3});
+
+/* ---------- scene ---------- */
+const canvas=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#e9e6e1');
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(renderer),.04).texture;
+const camera=new THREE.PerspectiveCamera(42,1,.05,100);
+scene.add(new THREE.HemisphereLight('#ffffff','#b8ab9c',.45));
+const sun=new THREE.DirectionalLight('#fff6ea',1.6);sun.position.set(3,7,4);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.5,far:20});sun.shadow.bias=-.0005;sun.shadow.normalBias=.02;
+scene.add(sun);
+
+/* pointer handler registered BEFORE OrbitControls so drag can disable it */
+canvas.addEventListener('pointerdown',onDown);
+
+const controls=new OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.target.set(0,.9,0);
+controls.maxPolarAngle=Math.PI*.49;controls.minDistance=1.2;controls.maxDistance=16;controls.autoRotateSpeed=1.4;
+
+/* ---------- state ---------- */
+const DEF={room:{w:4.2,d:3.6,h:2.7},items:[]};
+let uid=1;
+function I(o){return Object.assign({id:'i'+(uid++),type:'base',name:'',x:0,z:0,rot:0,y:0,w:.6,h:.86,d:.6,color:'pink',body:'pink',doors:2,drawers:0,shelves:1,top:true,sink:false,hinge:'L'},o)}
+function defaultItems(){
+ const W=4.2,D=3.6,wx=-W/2,nz=-D/2;
+ return [
+  // west wall (front faces +x)
+  I({type:'fridge',name:'تلاجة بلت إن',x:wx+.325,z:1.30,rot:90,w:.9,h:2.3,d:.65,color:'steel',body:'walnut',doors:2,top:false}),
+  I({type:'tall',name:'دولاب طويل',x:wx+.3,z:.55,rot:90,w:.6,h:2.3,d:.6,color:'grey',body:'grey',doors:1,shelves:4,top:false}),
+  I({type:'oven',name:'برج الفرن',x:wx+.3,z:-.05,rot:90,w:.6,h:2.3,d:.6,color:'grey',body:'grey',doors:1,drawers:3,top:false}),
+  I({type:'base',name:'وحدة أدراج',x:wx+.3,z:-.65,rot:90,w:.6,color:'grey',body:'grey',doors:0,drawers:3}),
+  I({type:'base',name:'وحدة ركنة',x:wx+.3,z:-1.375,rot:90,w:.85,color:'grey',body:'grey',doors:1,hinge:'R'}),
+  I({type:'wall',name:'دولاب علوي',x:wx+.175,z:-.65,rot:90,y:1.45,w:.6,h:.85,d:.35,color:'grey',body:'grey',doors:2,top:false}),
+  I({type:'wall',name:'دولاب علوي ركنة',x:wx+.175,z:-1.375,rot:90,y:1.45,w:.85,h:.85,d:.35,color:'grey',body:'grey',doors:1,top:false}),
+  // north wall (front faces +z)
+  I({type:'base',name:'وحدة سفلية',x:-1.2,z:nz+.3,w:.6,doors:2}),
+  I({type:'base',name:'وحدة الحوض',x:-.45,z:nz+.3,w:.9,doors:2,sink:true}),
+  I({type:'dw',name:'غسالة أطباق',x:.3,z:nz+.3,w:.6,color:'steel',body:'pink'}),
+  I({type:'base',name:'وحدة سفلية',x:.9,z:nz+.3,w:.6,doors:1,drawers:1}),
+  I({type:'base',name:'وحدة سفلية',x:1.65,z:nz+.3,w:.9,doors:2}),
+  I({type:'wall',name:'دولاب علوي',x:-1.45,z:nz+.175,y:1.45,w:.6,h:.85,d:.35,color:'grey',body:'grey',doors:1,top:false}),
+  I({type:'shelf',name:'رف مفتوح',x:-1.0,z:nz+.175,y:1.45,w:.3,h:.85,d:.35,color:'walnut',body:'walnut',shelves:3,top:false,doors:0}),
+  I({type:'glass',name:'دولاب قلاب زجاج',x:-.4,z:nz+.175,y:1.45,w:.9,h:.85,d:.35,color:'pink',body:'walnut',doors:2,top:false}),
+  I({type:'shelf',name:'رف مفتوح',x:.2,z:nz+.175,y:1.45,w:.3,h:.85,d:.35,color:'walnut',body:'walnut',shelves:3,top:false,doors:0}),
+  I({type:'window',name:'شباك',x:1.15,z:nz+.04,y:.98,w:1.0,h:1.3,d:.08,color:'steel',body:'steel',doors:2,top:false}),
+ ];
+}
+let S;
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.items){S=j;return}}catch(e){}S={room:{...DEF.room},items:defaultItems()};}
+load();
+S.items.forEach(it=>{const n=+String(it.id).slice(1);if(n>=uid)uid=n+1});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const hist=[];function snap(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
+
+/* ---------- builders ---------- */
+function box(p,sx,sy,sz,x,y,z,m){const me=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;p.add(me);return me}
+const T=.018;
+function carcass(g,w,h,d,y0,mo,mi,shelves,noBack){
+ const zc=-.01,dd=d-.02;
+ box(g,T,h,dd,-w/2+T/2,y0+h/2,zc,mo);box(g,T,h,dd,w/2-T/2,y0+h/2,zc,mo);
+ box(g,w-2*T,T,dd,0,y0+T/2,zc,mi);box(g,w-2*T,T,dd,0,y0+h-T/2,zc,mo);
+ if(!noBack)box(g,w-2*T,h-2*T,T,0,y0+h/2,zc-dd/2+T/2,mi);
+ for(let i=1;i<=shelves;i++)box(g,w-2*T-.004,T,dd-.04,0,y0+h*i/(shelves+1),zc-.01,mi);
+}
+function reg(g,p,kind,max){p.userData.front={kind,max,t:0,target:0};g.userData.fronts.push(p)}
+function door(g,it,x0,x1,y0,y1,mat,hinge,hy){
+ const gp=.003,w=x1-x0-2*gp,h=y1-y0-2*gp,zf=it.d/2-.02,sx=hinge==='L'?1:-1;
+ const p=new THREE.Group();p.position.set(hinge==='L'?x0+gp:x1-gp,y0+gp,zf);
+ box(p,w,h,.019,sx*w/2,h/2,.0095,mat);
+ if(mat!==mGarden){const hl=Math.min(.16,h*.5);const yy=hy==='top'?h-hl/2-.04:hy==='bot'?hl/2+.04:h/2;box(p,.012,hl,.02,sx*(w-.035),yy,.03,mHandle);}
+ else{box(p,.02,.12,.02,sx*(w-.03),h/2,.025,mAlu);}
+ g.add(p);reg(g,p,'door',-sx*1.75);
+}
+function doorsRow(g,it,x0,x1,y0,y1,n,mat,hy){
+ if(n<=0)return;const step=(x1-x0)/n;
+ for(let i=0;i<n;i++){let hg;if(n===1)hg=it.hinge||'L';else hg=(i%2===0)?'L':'R';door(g,it,x0+i*step,x0+(i+1)*step,y0,y1,mat,hg,hy)}
+}
+function drawer(g,it,x0,x1,y0,y1,mat){
+ const gp=.003,w=x1-x0-2*gp,h=y1-y0-2*gp,zf=it.d/2-.02,cx=(x0+x1)/2;
+ const p=new THREE.Group();
+ box(p,w,h,.019,cx,y0+gp+h/2,zf+.0095,mat);
+ const dd=(it.d-.08)*.85,th=Math.max(.06,h*.6),iw=w-.06;
+ box(p,iw,.012,dd,cx,y0+.03,zf-dd/2,mInner);
+ box(p,.012,th,dd,cx-iw/2,y0+.03+th/2,zf-dd/2,mInner);box(p,.012,th,dd,cx+iw/2,y0+.03+th/2,zf-dd/2,mInner);
+ box(p,iw,th,.012,cx,y0+.03+th/2,zf-dd,mInner);
+ box(p,Math.min(.3,w*.5),.012,.02,cx,y0+gp+h-.035,zf+.03,mHandle);
+ g.add(p);reg(g,p,'drawer',it.d*.7);
+}
+function drawers(g,it,x0,x1,y0,y1,n,mat){const s=(y1-y0)/n;for(let i=0;i<n;i++)drawer(g,it,x0,x1,y1-(i+1)*s,y1-i*s,mat)}
+function flapTop(g,it,x0,x1,y0,y1){ // lifts up, black frame + glass
+ const gp=.003,w=x1-x0-2*gp,h=y1-y0-2*gp,zf=it.d/2-.02,f=.045;
+ const p=new THREE.Group();p.position.set((x0+x1)/2,y1-gp,zf);
+ box(p,w,f,.022,0,-f/2,.011,mHandle);box(p,w,f,.022,0,-h+f/2,.011,mHandle);
+ box(p,f,h,.022,-w/2+f/2,-h/2,.011,mHandle);box(p,f,h,.022,w/2-f/2,-h/2,.011,mHandle);
+ box(p,w-2*f,h-2*f,.006,0,-h/2,.011,mGlass);
+ g.add(p);reg(g,p,'flap',-1.45);
+}
+function dropDoor(g,it,x0,x1,y0,y1,mat,kind){ // hinge at bottom
+ const gp=.003,w=x1-x0-2*gp,h=y1-y0-2*gp,zf=it.d/2-.02;
+ const p=new THREE.Group();p.position.set((x0+x1)/2,y0+gp,zf);
+ box(p,w,h,.02,0,h/2,.01,mat);
+ if(kind==='oven'){box(p,w-.07,h-.16,.004,0,h/2-.03,.022,mGlassDark);box(p,w*.75,.018,.03,0,h-.04,.045,mChrome);}
+ else{box(p,w,.07,.004,0,h-.035,.022,mGlassDark);box(p,w*.5,.012,.02,0,h-.1,.03,mHandle);}
+ g.add(p);reg(g,p,'drop',1.45);
+}
+function plinth(g,it){box(g,it.w-.01,.1,it.d-.08,0,.05,-.04,mPlinth)}
+function counterTop(g,it){
+ box(g,it.w,.04,it.d+.03,0,it.h+.02,.015,mCounter);
+ if(it.sink){const rw=Math.min(it.w-.12,.8),rd=Math.min(it.d-.12,.48);
+  box(g,rw,.012,rd,0,it.h+.046,.02,mSinkRim);box(g,rw-.07,.013,rd-.07,0,it.h+.047,.02,mSinkIn);
+  const fz=.02-rd/2-.04;const c=new THREE.Mesh(new THREE.CylinderGeometry(.016,.02,.3,16),mChrome);c.position.set(0,it.h+.19,fz);c.castShadow=true;g.add(c);
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.08,.012,10,24,Math.PI),mChrome);arc.position.set(0,it.h+.34,fz+.08);arc.rotation.y=Math.PI/2;g.add(arc);
+  const sp=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.06,12),mChrome);sp.position.set(0,it.h+.31,fz+.16);g.add(sp);
+  const lv=box(g,.012,.012,.08,0,it.h+.3,fz-.03,mChrome);lv.rotation.x=-.4;}
+}
+function buildItem(it){
+ const g=new THREE.Group();g.userData={itemId:it.id,fronts:[]};
+ const mf=M(it.color),mb=M(it.body),w=it.w,h=it.h,x0=-w/2,x1=w/2;
+ switch(it.type){
+  case 'base':{plinth(g,it);carcass(g,w,h-.1,it.d,.1,mb,mInner,it.shelves??1);
+   const y0=.1,y1=h;
+   if(it.doors<=0&&it.drawers>0)drawers(g,it,x0,x1,y0,y1,it.drawers,mf);
+   else if(it.drawers>0){const dh=.18*it.drawers;drawers(g,it,x0,x1,y1-dh,y1,it.drawers,mf);doorsRow(g,it,x0,x1,y0,y1-dh,it.doors,mf,'top')}
+   else doorsRow(g,it,x0,x1,y0,y1,it.doors,mf,'top');
+   if(it.top)counterTop(g,it);break}
+  case 'wall':{carcass(g,w,h,it.d,0,mb,mInner,it.shelves??1);doorsRow(g,it,x0,x1,0,h,Math.max(1,it.doors),mf,'bot');break}
+  case 'glass':{carcass(g,w,h,it.d,0,mb,M('walnut'),1);const fh=h*.38;flapTop(g,it,x0,x1,h-fh,h);doorsRow(g,it,x0,x1,0,h-fh,Math.max(1,it.doors),mf,'bot');break}
+  case 'shelf':{carcass(g,w,h,it.d,0,mb,mb,Math.max(0,it.shelves));break}
+  case 'tall':{plinth(g,it);carcass(g,w,h-.1,it.d,.1,mb,mInner,it.shelves??4);const sp=Math.min(1.35,h-.3);
+   doorsRow(g,it,x0,x1,.1,sp,Math.max(1,it.doors),mf,'top');doorsRow(g,it,x0,x1,sp,h,Math.max(1,it.doors),mf,'bot');break}
+  case 'oven':{plinth(g,it);carcass(g,w,h-.1,it.d,.1,mb,mInner,2);
+   const n=Math.max(1,it.drawers||3);drawers(g,it,x0,x1,.1,.82,n,mf);
+   box(g,w-.04,.6,it.d-.06,0,1.12,-.01,mGlassDark);dropDoor(g,it,x0,x1,.82,1.42,M('steel'),'oven');
+   doorsRow(g,it,x0,x1,1.42,h,Math.max(1,it.doors),mf,'bot');break}
+  case 'fridge':{plinth(g,it);carcass(g,w,h-.1,it.d,.1,mb,mInner,0);
+   box(g,w-.06,h-.55,.01,0,.1+(h-.55)/2+.02,-it.d/2+.04,mInner);
+   for(let i=1;i<=4;i++)box(g,w-.06,.01,it.d-.12,0,.1+.82+i*(h-1.37)/5,-.02,new THREE.MeshStandardMaterial({color:'#dfe6ea',transparent:true,opacity:.6,roughness:.1}));
+   drawer(g,it,x0+.02,x1-.02,.1,.82,mf);
+   doorsRow(g,it,x0+.02,x1-.02,.82,h-.42,Math.max(1,Math.min(2,it.doors)),mf,'mid');
+   doorsRow(g,it,x0,x1,h-.42,h,2,mb,'bot');break}
+  case 'dw':{plinth(g,it);carcass(g,w,h-.1,it.d,.1,mb,M('steel'),0);
+   box(g,w-.08,.1,it.d-.15,0,.35,-.03,mHandle);box(g,w-.08,.1,it.d-.15,0,.6,-.03,mHandle);
+   dropDoor(g,it,x0,x1,.1,h,mf,'dw');if(it.top)counterTop(g,it);break}
+  case 'window':{const f=.06,d=it.d;
+   box(g,w,f,d,0,f/2,0,mAlu);box(g,w,f,d,0,h-f/2,0,mAlu);box(g,f,h,d,x0+f/2,h/2,0,mAlu);box(g,f,h,d,x1-f/2,h/2,0,mAlu);
+   box(g,w+.08,.025,.16,0,-.012,.06,M('white'));
+   const n=Math.max(1,it.doors),s=(w-2*f)/n;
+   for(let i=0;i<n;i++){const a=x0+f+i*s,b=a+s;const hg=n===1?'L':(i%2===0?'L':'R');door(g,{...it,d:.06},a,b,f,h-f,mGarden,hg)}
+   break}
+  case 'counter':{box(g,w,h,it.d,0,h/2,0,mCounter);if(it.sink){const t={...it,h:h-.04,top:true};const tmp=new THREE.Group();counterTop(tmp,t);tmp.children.slice(1).forEach(c=>g.add(c.clone()))}break}
+  case 'island':{plinth(g,it);carcass(g,w,h-.1,it.d,.1,mb,mInner,1);doorsRow(g,it,x0,x1,.1,h,it.doors,mf,'top');
+   const b=new THREE.Group();b.rotation.y=Math.PI;g.add(b);
+   box(g,w+.3,.04,it.d+.35,0,h+.02,-.15,mCounter);break}
+ }
+ g.position.set(it.x,it.y,it.z);g.rotation.y=it.rot*R;
+ g.traverse(o=>{o.userData.itemId=it.id});
+ return g;
+}
+
+/* ---------- room ---------- */
+const roomG=new THREE.Group();scene.add(roomG);
+const itemsG=new THREE.Group();scene.add(itemsG);
+let walls=[],showWalls=true;
+function buildRoom(){
+ roomG.clear();walls=[];
+ const {w,d,h}=S.room,t=.12;
+ const ft=texMarble.clone();ft.needsUpdate=true;ft.repeat.set(w/2.2,d/2.2);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:ft,roughness:.18,metalness:.05}));
+ floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;floor.userData.floor=true;roomG.add(floor);
+ const base=new THREE.Mesh(new THREE.PlaneGeometry(w+6,d+6),new THREE.ShadowMaterial({opacity:.12}));base.rotation.x=-Math.PI/2;base.position.y=-.002;base.receiveShadow=true;roomG.add(base);
+ const defs=[
+  {len:w+2*t,pos:[0,0,-d/2-t/2],rot:0,n:[0,0,1]},
+  {len:w+2*t,pos:[0,0,d/2+t/2],rot:0,n:[0,0,-1]},
+  {len:d,pos:[-w/2-t/2,0,0],rot:Math.PI/2,n:[1,0,0]},
+  {len:d,pos:[w/2+t/2,0,0],rot:Math.PI/2,n:[-1,0,0]},
+ ];
+ for(const df of defs){
+  const tx=texBrick.clone();tx.needsUpdate=true;tx.repeat.set(df.len/1.0,h/.5);
+  const m=new THREE.MeshStandardMaterial({map:tx,roughness:.85});
+  const full=new THREE.Mesh(new THREE.BoxGeometry(df.len,h,t),m);full.position.set(df.pos[0],h/2,df.pos[2]);full.rotation.y=df.rot;full.receiveShadow=true;full.castShadow=false;
+  const tx2=texBrick.clone();tx2.needsUpdate=true;tx2.repeat.set(df.len/1.0,.12/.5);
+  const stub=new THREE.Mesh(new THREE.BoxGeometry(df.len,.12,t),new THREE.MeshStandardMaterial({map:tx2,roughness:.85}));stub.position.set(df.pos[0],.06,df.pos[2]);stub.rotation.y=df.rot;stub.receiveShadow=true;
+  roomG.add(full,stub);walls.push({full,stub,n:new THREE.Vector3(...df.n),p:new THREE.Vector3(df.pos[0],0,df.pos[2])});
+ }
+}
+function _x(){}
+function updWalls(){const v=new THREE.Vector3();for(const wl of walls){v.copy(camera.position).sub(wl.p);v.y=0;const inside=v.dot(wl.n)>0;wl.full.visible=showWalls&&inside;}}
+
+function envFix(){scene.traverse(o=>{if(o.material&&o.material.isMeshStandardMaterial)o.material.envMapIntensity=.45})}
+function rebuildAll(){itemsG.clear();for(const it of S.items)itemsG.add(buildItem(it));envFix();refreshSel()}
+function rebuildOne(it){const old=itemsG.children.find(g=>g.userData.itemId===it.id);if(old)itemsG.remove(old);itemsG.add(buildItem(it));envFix();refreshSel()}
+
+/* ---------- selection / modes ---------- */
+let mode='open',sel=null,helper=null;
+function refreshSel(){if(helper){scene.remove(helper);helper=null}
+ if(!sel)return;const g=itemsG.children.find(g=>g.userData.itemId===sel.id);if(!g)return;
+ helper=new THREE.BoxHelper(g,0x2f7cf6);helper.material.depthTest=false;helper.renderOrder=9;scene.add(helper)}
+function setMode(m){mode=m;$('#bMode').classList.toggle('on',m==='edit');
+ $('#modeLbl').textContent=m==='edit'?'✏️ دوس على وحدة عشان تعدلها · اسحبها تحركها':'👆 دوس على أي باب أو درج يفتح';
+ if(m!=='edit')select(null)}
+function select(it){sel=it;refreshSel();if(it)openEdit();else closeSheet('edit')}
+
+/* ---------- picking ---------- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pick(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+ const hits=ray.intersectObjects(itemsG.children,true);return hits[0]||null}
+let down=null,drag=null;
+const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function floorPt(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);const p=new THREE.Vector3();return ray.ray.intersectPlane(floorPlane,p)?p:null}
+function onDown(e){
+ down={x:e.clientX,y:e.clientY,t:performance.now()};
+ if(mode==='edit'){const h=pick(e);if(h){const it=S.items.find(i=>i.id===h.object.userData.itemId);if(it){
+   const p=floorPt(e);if(p){controls.enabled=false;drag={it,dx:it.x-p.x,dz:it.z-p.z,moved:false,snapped:false};}}}}
+}
+canvas.addEventListener('pointermove',e=>{
+ if(!drag)return;const p=floorPt(e);if(!p)return;
+ if(!drag.moved){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<6)return;drag.moved=true;snap();if(sel!==drag.it)select(drag.it)}
+ const {w,d}=S.room;const it=drag.it;
+ it.x=Math.round(Math.max(-w/2,Math.min(w/2,p.x+drag.dx))*100)/100;
+ it.z=Math.round(Math.max(-d/2,Math.min(d/2,p.z+drag.dz))*100)/100;
+ const g=itemsG.children.find(g=>g.userData.itemId===it.id);if(g){g.position.x=it.x;g.position.z=it.z}
+ if(helper)helper.update();
+});
+window.addEventListener('pointerup',e=>{
+ controls.enabled=true;
+ if(drag&&drag.moved){snapWall(drag.it,drag.it.type==='window');rebuildOne(drag.it);save();openEdit();drag=null;return}
+ drag=null;
+ if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);const dt=performance.now()-down.t;down=null;
+ if(moved>6||dt>600||e.target!==canvas)return;
+ const h=pick(e);
+ if(mode==='open'){
+  if(!h)return;let o=h.object;while(o&&!o.userData.front&&o.parent)o=o.parent;
+  if(o&&o.userData.front){o.userData.front.target=o.userData.front.target?0:1}
+  else{const g=itemsG.children.find(g=>g.userData.itemId===h.object.userData.itemId);if(g){const any=g.userData.fronts.some(f=>f.userData.front.target);g.userData.fronts.forEach(f=>f.userData.front.target=any?0:1)}}
+ }else{
+  if(!h){select(null);return}
+  select(S.items.find(i=>i.id===h.object.userData.itemId)||null);
+ }
+});
+
+function snapWall(it,force){
+ const {w,d}=S.room;const dist={n:it.z+d/2,s:d/2-it.z,w:it.x+w/2,e:w/2-it.x};
+ let k='n';for(const q in dist)if(dist[q]<dist[k])k=q;
+ if(!force&&dist[k]-it.d/2>.15)return false;
+ const hd=it.d/2;
+ if(k==='n'){it.rot=0;it.z=-d/2+hd}else if(k==='s'){it.rot=180;it.z=d/2-hd}else if(k==='w'){it.rot=90;it.x=-w/2+hd}else{it.rot=270;it.x=w/2-hd}
+ it.x=Math.round(it.x*1000)/1000;it.z=Math.round(it.z*1000)/1000;return true;
+}
+
+/* ---------- edit sheet ---------- */
+const TYPE_N={base:'وحدة سفلية',wall:'دولاب علوي',glass:'قلاب زجاج',shelf:'رف مفتوح',tall:'دولاب طويل',oven:'برج فرن',fridge:'تلاجة',dw:'غسالة أطباق',window:'شباك',counter:'رخامة',island:'جزيرة'};
+function swatches(key){return `<div class="sw">${Object.entries(FIN).map(([k,f])=>`<button data-fin="${key}" data-v="${k}" class="${sel[key]===k?'on':''}" title="${f.n}" style="background:${f.sw||f.c}"></button>`).join('')}</div>`}
+function stepper(key,min,max,label){return `<div class="row"><label>${label}</label><div class="step"><button data-st="${key}" data-d="-1">−</button><span>${sel[key]??0}</span><button data-st="${key}" data-d="1">+</button></div></div>`}
+function openEdit(){
+ if(!sel)return;const it=sel,t=it.type;const cm=v=>Math.round(v*100);
+ let h=`<div class="sh"><h3>${it.name||TYPE_N[t]}<span class="dim">${TYPE_N[t]} · ${cm(it.w)}×${cm(it.h)}×${cm(it.d)} سم</span></h3><button class="x" data-close>✕</button></div>
+ <div class="row"><label>الاسم</label><input type="text" data-k="name" value="${(it.name||'').replace(/"/g,'&quot;')}"></div>
+ <div class="g3"><div class="f"><span>العرض سم</span><input type="number" data-cm="w" value="${cm(it.w)}"></div><div class="f"><span>الارتفاع سم</span><input type="number" data-cm="h" value="${cm(it.h)}"></div><div class="f"><span>العمق سم</span><input type="number" data-cm="d" value="${cm(it.d)}"></div></div>
+ <div class="g3" style="margin-top:8px"><div class="f"><span>يمين/شمال سم</span><input type="number" data-cm="x" value="${cm(it.x)}"></div><div class="f"><span>قدام/ورا سم</span><input type="number" data-cm="z" value="${cm(it.z)}"></div><div class="f"><span>من الأرض سم</span><input type="number" data-cm="y" value="${cm(it.y)}"></div></div>
+ <div class="row"><label>لون الضلف</label>${swatches('color')}</div>
+ <div class="row"><label>لون الجسم</label>${swatches('body')}</div>`;
+ if(['base','wall','glass','tall','oven','fridge','window','island'].includes(t))h+=stepper('doors',0,6,t==='window'?'عدد الضلف':'عدد الأبواب');
+ if(['base','oven'].includes(t))h+=stepper('drawers',0,6,'عدد الأدراج');
+ if(['base','wall','shelf','tall'].includes(t))h+=stepper('shelves',0,8,'عدد الرفوف');
+ if(['base','dw','counter'].includes(t))h+=`<div class="row"><label>إضافات</label><div class="tg">${t!=='counter'?`<button data-tg="top" class="${it.top?'on':''}">رخامة</button>`:''}${t!=='dw'?`<button data-tg="sink" class="${it.sink?'on':''}">حوض</button>`:''}</div></div>`;
+ if(['base','wall','tall','oven'].includes(t)&&it.doors===1)h+=`<div class="row"><label>المفصلة</label><div class="tg"><button data-hg="L" class="${it.hinge==='L'?'on':''}">شمال</button><button data-hg="R" class="${it.hinge==='R'?'on':''}">يمين</button></div></div>`;
+ h+=`<div class="acts"><button data-act="rotL"><b>⟲</b>لف</button><button data-act="wall"><b>🧲</b>لزق بالحيطة</button><button data-act="dup"><b>⧉</b>نسخ</button><button data-act="del" class="del"><b>🗑</b>حذف</button></div>`;
+ const el=$('#edit');el.innerHTML=h;openSheet('edit');
+}
+function commit(){rebuildOne(sel);save();openEdit()}
+$('#edit').addEventListener('change',e=>{const t=e.target;if(!sel)return;
+ if(t.dataset.k){snap();sel[t.dataset.k]=t.value;save();return}
+ if(t.dataset.cm){const v=parseFloat(t.value);if(isNaN(v))return;snap();let m=v/100;if(['w','h','d'].includes(t.dataset.cm))m=Math.max(.05,m);sel[t.dataset.cm]=m;commit()}
+});
+$('#edit').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!sel)return;
+ if(b.dataset.close!==undefined){select(null);return}
+ if(b.dataset.fin){snap();sel[b.dataset.fin]=b.dataset.v;commit();return}
+ if(b.dataset.st){snap();const k=b.dataset.st;sel[k]=Math.max(0,Math.min(8,(sel[k]||0)+ +b.dataset.d));commit();return}
+ if(b.dataset.tg){snap();sel[b.dataset.tg]=!sel[b.dataset.tg];commit();return}
+ if(b.dataset.hg){snap();sel.hinge=b.dataset.hg;commit();return}
+ const a=b.dataset.act;if(!a)return;snap();
+ if(a==='rotL'){sel.rot=((sel.rot||0)+90)%360;commit()}
+ else if(a==='wall'){snapWall(sel,true);commit();toast('اتلزقت في أقرب حيطة')}
+ else if(a==='dup'){const n={...sel,id:'i'+(uid++)};const r=sel.rot*R;n.x=+(sel.x+Math.cos(r)*sel.w).toFixed(3);n.z=+(sel.z-Math.sin(r)*sel.w).toFixed(3);S.items.push(n);itemsG.add(buildItem(n));save();select(n);toast('اتعملت نسخة جنبها')}
+ else if(a==='del'){S.items=S.items.filter(i=>i!==sel);const g=itemsG.children.find(g=>g.userData.itemId===sel.id);if(g)itemsG.remove(g);save();select(null);toast('اتحذفت · تقدر ترجعها بزرار ↶')}
+});
+
+/* ---------- add catalog ---------- */
+const CAT=[
+ ['🗄️','وحدة سفلية',{type:'base',doors:2}],
+ ['🗃️','أدراج',{type:'base',doors:0,drawers:3,name:'وحدة أدراج'}],
+ ['🚰','وحدة حوض',{type:'base',w:.9,doors:2,sink:true,name:'وحدة الحوض'}],
+ ['🍽️','غسالة أطباق',{type:'dw',color:'steel'}],
+ ['🔲','دولاب علوي',{type:'wall',y:1.45,h:.85,d:.35,top:false,doors:2}],
+ ['🪟','قلاب زجاج',{type:'glass',y:1.45,h:.85,d:.35,w:.9,body:'walnut',top:false}],
+ ['📚','رف مفتوح',{type:'shelf',y:1.45,h:.85,d:.35,w:.3,color:'walnut',body:'walnut',shelves:3,top:false}],
+ ['🚪','دولاب طويل',{type:'tall',h:2.3,doors:1,shelves:4,top:false}],
+ ['🔥','برج فرن',{type:'oven',h:2.3,doors:1,drawers:3,top:false}],
+ ['🧊','تلاجة',{type:'fridge',w:.9,h:2.3,d:.65,color:'steel',body:'walnut',top:false}],
+ ['🏝️','جزيرة',{type:'island',w:1.6,d:.6,doors:4,top:false}],
+ ['⬛','رخامة',{type:'counter',w:1,h:.04,d:.6,y:.86,top:false,color:'black'}],
+ ['🌳','شباك',{type:'window',w:1,h:1.3,d:.08,y:.98,doors:2,top:false,color:'steel',body:'steel'}],
+];
+$('#catList').innerHTML=CAT.map((c,i)=>`<button data-i="${i}"><b>${c[0]}</b>${c[1]}</button>`).join('');
+$('#catList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=CAT[+b.dataset.i];snap();
+ const it=I({...c[2],name:c[2].name||c[1]});
+ if(!c[2].color&&!c[2].body){const last=S.items.find(i=>i.type==='base');if(last){it.color=last.color;it.body=last.body}}
+ it.x=controls.target.x;it.z=controls.target.z;if(it.type==='window')snapWall(it,true);
+ S.items.push(it);itemsG.add(buildItem(it));save();closeSheet('add');setMode('edit');select(it);toast('اسحبها لمكانها · قربها من الحيطة تتلزق لوحدها');
+});
+
+/* ---------- sheets ---------- */
+function openSheet(id){document.querySelectorAll('.sheet').forEach(s=>s.classList.toggle('open',s.id===id))}
+function closeSheet(id){$('#'+id).classList.remove('open')}
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target.closest('[data-close]')&&s.id!=='edit')closeSheet(s.id)}));
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* ---------- toolbar ---------- */
+$('#bMode').onclick=()=>setMode(mode==='edit'?'open':'edit');
+$('#bAdd').onclick=()=>{select(null);openSheet('add')};
+$('#bOpenAll').onclick=()=>{let any=false;itemsG.children.forEach(g=>g.userData.fronts.forEach(f=>{if(f.userData.front.target)any=true}));
+ itemsG.children.forEach(g=>g.userData.fronts.forEach(f=>f.userData.front.target=any?0:1));$('#bOpenAll').innerHTML=any?'<b>🚪</b>افتح الكل':'<b>🔒</b>اقفل الكل'};
+let spin=false;$('#bSpin').onclick=()=>{spin=!spin;controls.autoRotate=spin;$('#bSpin').classList.toggle('on',spin)};
+const VIEWS=[[4.6,5.2,4.6,'من فوق بزاوية'],[0,7.5,.01,'من فوق (مسقط)'],[.9,1.6,1.3,'واقف جوه المطبخ'],[-4.6,5.2,4.6,'زاوية تانية'],[3.2,2.2,.4,'قدام الحوض']];
+let vi=0,camAnim=null;
+$('#bView').onclick=()=>{vi=(vi+1)%VIEWS.length;const v=VIEWS[vi];const k=Math.max(S.room.w,S.room.d)/4.2;
+ camAnim={from:camera.position.clone(),to:new THREE.Vector3(v[0]*k,v[1]*(vi===2?1:k),v[2]*k),t:0,tf:controls.target.clone(),tt:vi===2?new THREE.Vector3(-.6,1.05,-1.1):new THREE.Vector3(0,.9,0)};toast(v[3])};
+$('#bUndo').onclick=()=>{if(!hist.length){toast('مفيش حاجة ترجعها');return}S=JSON.parse(hist.pop());select(null);buildRoom();rebuildAll();save();toast('رجعت خطوة')};
+$('#bMenu').onclick=()=>{select(null);$('#rW').value=Math.round(S.room.w*100);$('#rD').value=Math.round(S.room.d*100);$('#rH').value=Math.round(S.room.h*100);openSheet('menu')};
+['rW','rD','rH'].forEach(id=>$('#'+id).addEventListener('change',()=>{snap();S.room={w:Math.max(1.5,$('#rW').value/100),d:Math.max(1.5,$('#rD').value/100),h:Math.max(2,$('#rH').value/100)};buildRoom();save()}));
+$('#mExport').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kitchen-design.json';a.click();toast('اتحمل ملف التصميم')};
+$('#mImport').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const j=JSON.parse(t);if(!j.items)throw 0;snap();S=j;S.items.forEach(it=>{const n=+String(it.id).slice(1);if(n>=uid)uid=n+1});buildRoom();rebuildAll();save();closeSheet('menu');toast('اتفتح التصميم')}catch(_){toast('الملف ده مش تصميم مطبخ')}})};
+$('#mShot').onclick=()=>{const h=helper;if(h)h.visible=false;renderer.render(scene,camera);const a=document.createElement('a');a.href=canvas.toDataURL('image/jpeg',.92);a.download='kitchen.jpg';a.click();if(h)h.visible=true;toast('اتحفظت صورة')};
+$('#mWalls').onclick=()=>{showWalls=!showWalls;toast(showWalls?'الحيطان ظاهرة':'الحيطان مخفية')};
+let rArm=0;$('#mReset').onclick=()=>{if(Date.now()-rArm>3000){rArm=Date.now();toast('دوس تاني للتأكيد · تقدر ترجع بزرار ↶');return}rArm=0;snap();S={room:{...DEF.room},items:defaultItems()};buildRoom();rebuildAll();save();closeSheet('menu')};
+
+/* ---------- loop ---------- */
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+camera.position.set(4.6,5.2,4.6);if(innerWidth<innerHeight)camera.position.multiplyScalar(1.35);
+buildRoom();rebuildAll();envFix();
+$('#load').remove();
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+ const dt=Math.min(.05,clock.getDelta());
+ if(camAnim){camAnim.t=Math.min(1,camAnim.t+dt*1.4);const e=1-Math.pow(1-camAnim.t,3);camera.position.lerpVectors(camAnim.from,camAnim.to,e);controls.target.lerpVectors(camAnim.tf,camAnim.tt,e);if(camAnim.t>=1)camAnim=null}
+ for(const g of itemsG.children)for(const p of g.userData.fronts){const f=p.userData.front;if(Math.abs(f.target-f.t)<.001)continue;
+  f.t+=(f.target-f.t)*Math.min(1,dt*7);const v=f.max*f.t;
+  if(f.kind==='door')p.rotation.y=v;else if(f.kind==='drawer')p.position.z=v;else p.rotation.x=v;}
+ controls.update();updWalls();if(helper)helper.update();
+ renderer.render(scene,camera);
+});
+window.__k={S,camera,controls,renderer,scene,itemsG,setMode};
+</script>
+</body>
+</html>
